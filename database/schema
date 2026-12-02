@@ -48,3 +48,235 @@ CREATE INDEX IF NOT EXISTS ix_tasks_status ON tasks(status);
 -- Verify tables:
 -- SELECT table_name FROM information_schema.tables
 -- WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
+
+
+
+
+
+
+--task 05: 
+
+--Fetch all registered users
+SELECT
+    user_id,
+    name,
+    email,
+    status,
+    created_at
+FROM users
+WHERE role = 'user'
+ORDER BY created_at DESC;
+
+--Fetch task statistics for all users
+SELECT
+    u.user_id,
+    u.name,
+    u.email,
+    u.status AS account_status,
+
+    COUNT(t.task_id) AS total_tasks,
+
+    COUNT(t.task_id) FILTER (
+        WHERE t.status = 'pending'
+    ) AS pending_tasks,
+
+    COUNT(t.task_id) FILTER (
+        WHERE t.status = 'in_progress'
+    ) AS ongoing_tasks,
+
+    COUNT(t.task_id) FILTER (
+        WHERE t.status = 'completed'
+    ) AS completed_tasks
+
+FROM users u
+
+LEFT JOIN tasks t
+    ON u.user_id = t.user_id
+
+WHERE u.role = 'user'
+
+GROUP BY
+    u.user_id,
+    u.name,
+    u.email,
+    u.status
+
+ORDER BY total_tasks DESC;
+
+
+--Fetch all tasks of a particular user
+SELECT
+    t.task_id,
+    t.user_id,
+    u.name AS user_name,
+    t.title,
+    t.description,
+    t.status,
+    t.priority,
+    t.due_date,
+    t.created_at,
+    t.updated_at,
+    t.completed_at
+
+FROM tasks t
+
+INNER JOIN users u
+    ON t.user_id = u.user_id
+
+WHERE t.user_id = :user_id
+
+ORDER BY t.created_at DESC;
+
+-- Fetch individual user's task statistics
+SELECT
+    u.user_id,
+    u.name,
+
+    COUNT(t.task_id) AS total_tasks,
+
+    COUNT(t.task_id) FILTER (
+        WHERE t.status = 'pending'
+    ) AS pending_tasks,
+
+    COUNT(t.task_id) FILTER (
+        WHERE t.status = 'in_progress'
+    ) AS ongoing_tasks,
+
+    COUNT(t.task_id) FILTER (
+        WHERE t.status = 'completed'
+    ) AS completed_tasks
+
+FROM users u
+
+LEFT JOIN tasks t
+    ON u.user_id = t.user_id
+
+WHERE u.user_id = :user_id
+AND u.role = 'user'
+
+GROUP BY
+    u.user_id,
+    u.name;
+
+
+--Workload distribution of all users
+SELECT
+    u.user_id,
+    u.name,
+
+    COUNT(t.task_id) AS total_tasks,
+
+    ROUND(
+        COUNT(t.task_id) * 100.0 /
+        NULLIF(SUM(COUNT(t.task_id)) OVER (), 0),
+        2
+    ) AS workload_percentage
+
+FROM users u
+
+LEFT JOIN tasks t
+    ON u.user_id = t.user_id
+
+WHERE u.role = 'user'
+
+GROUP BY
+    u.user_id,
+    u.name
+
+ORDER BY total_tasks DESC;
+
+
+--Search users and tasks 
+SELECT
+    u.user_id,
+    u.name,
+    u.email,
+
+    COUNT(DISTINCT t.task_id) AS total_tasks,
+
+    COUNT(DISTINCT t.task_id) FILTER (
+        WHERE t.status = 'pending'
+    ) AS pending_tasks,
+
+    COUNT(DISTINCT t.task_id) FILTER (
+        WHERE t.status = 'in_progress'
+    ) AS ongoing_tasks,
+
+    COUNT(DISTINCT t.task_id) FILTER (
+        WHERE t.status = 'completed'
+    ) AS completed_tasks,
+
+    ARRAY(
+        SELECT t2.title
+        FROM tasks t2
+        WHERE t2.user_id = u.user_id
+        AND (
+            t2.title ILIKE '%' || :search_text || '%'
+            OR COALESCE(t2.description, '')
+                ILIKE '%' || :search_text || '%'
+        )
+        ORDER BY t2.created_at DESC
+    ) AS matching_tasks
+
+FROM users u
+
+LEFT JOIN tasks t
+    ON u.user_id = t.user_id
+
+WHERE u.role = 'user'
+
+AND (
+    u.name ILIKE '%' || :search_text || '%'
+
+    OR u.email ILIKE '%' || :search_text || '%'
+
+    OR EXISTS (
+        SELECT 1
+        FROM tasks t2
+        WHERE t2.user_id = u.user_id
+        AND (
+            t2.title ILIKE '%' || :search_text || '%'
+            OR COALESCE(t2.description, '')
+                ILIKE '%' || :search_text || '%'
+        )
+    )
+)
+
+GROUP BY
+    u.user_id,
+    u.name,
+    u.email
+
+ORDER BY u.name;
+
+
+--Fetch weekly task statistics 
+SELECT
+    DATE_TRUNC('week', created_at)::DATE AS week_start,
+
+    COUNT(*) AS tasks_created,
+
+    COUNT(*) FILTER (
+        WHERE status = 'pending'
+    ) AS pending_tasks,
+
+    COUNT(*) FILTER (
+        WHERE status = 'in_progress'
+    ) AS ongoing_tasks,
+
+    COUNT(*) FILTER (
+        WHERE status = 'completed'
+    ) AS completed_tasks
+
+FROM tasks
+
+WHERE user_id = :user_id
+
+AND created_at >=
+    DATE_TRUNC('week', CURRENT_DATE) - INTERVAL '6 weeks'
+
+GROUP BY
+    DATE_TRUNC('week', created_at)
+
+ORDER BY week_start;
+
