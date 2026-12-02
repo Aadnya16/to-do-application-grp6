@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow — User Overview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/admin-dashboard.css"><link rel="stylesheet" href="css/sidebar.css"><link rel="stylesheet" href="css/user-analytics.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<div class="app-layout admin-layout" id="appLayout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon"><i data-lucide="square-check-big"></i></div><div class="logo-text">TaskFlow</div><button class="sidebar-collapse-btn" id="sidebarCollapseBtn" type="button" aria-label="Collapse sidebar"><i data-lucide="panel-left-close"></i></button></div>
+    <nav class="sidebar-nav" aria-label="Main navigation">
+      <div class="nav-label">Main Menu</div>
+      <a href="admin-dashboard.html" class="nav-item"><span class="nav-icon"><i data-lucide="layout-dashboard"></i></span><span class="nav-text">Admin Dashboard</span></a>
+      <a href="user-overview.html" class="nav-item active"><span class="nav-icon"><i data-lucide="users-round"></i></span><span class="nav-text">Users</span></a>
+      <a href="admin-task-overview.html" class="nav-item"><span class="nav-icon"><i data-lucide="list-checks"></i></span><span class="nav-text">Task Overview</span></a>
+    </nav>
+    <div class="sidebar-footer"><div class="profile-menu-wrap"><button class="profile-trigger" id="profileTrigger" type="button" aria-expanded="false"><span class="user-avatar" id="sidebarAvatar">AD</span><span class="profile-label"><span class="user-name" id="sidebarName">Admin</span><span class="user-role" id="sidebarRole">Administrator</span></span><i data-lucide="chevron-down" class="profile-chevron"></i></button><div class="profile-menu" id="profileMenu" hidden><a class="profile-menu-item" href="profile.html"><i data-lucide="user-round"></i>Profile</a><button class="profile-menu-item logout-item" type="button" id="logoutTrigger"><i data-lucide="log-out"></i>Logout</button></div></div></div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <div class="main-content">
+    <header class="topbar"><div class="topbar-left"><button class="hamburger" id="hamburgerBtn" type="button" aria-label="Open navigation"><i data-lucide="menu"></i></button><h1 class="page-title">User Overview</h1></div><div class="date-time-widget"><div id="currentDateDisplay">Loading date…</div><strong id="currentTimeDisplay">--:--</strong></div></header>
+    <main class="page-content admin-content user-analytics-content">
+      <section class="user-page-intro"><div><h2>Task distribution by user</h2><p>Monitor task allocation and status across all registered users.</p></div><span class="preview-label"><i data-lucide="users"></i> User monitoring</span></section>
+      <section class="user-chart-grid" aria-label="Task analytics charts">
+        <article class="dashboard-panel user-chart-panel"><div class="panel-heading"><div><h3>User task distribution</h3><p>Each user's share of the total task workload</p></div><span class="period-label">All users</span></div>
+          <div class="empty-donut-wrap"><div class="empty-donut"><div><strong>—</strong><span>Total tasks</span></div></div><div class="empty-chart-copy"><strong>Task allocation</strong><p>Chart data will appear when analytics are connected.</p><div class="chart-key"><span><i class="key-dot key-blue"></i>User contribution</span><span><i class="key-dot key-muted"></i>Remaining tasks</span></div></div></div>
+        </article>
+        <article class="dashboard-panel user-chart-panel"><div class="panel-heading"><div><h3>Task status by user</h3><p>Pending, ongoing and completed tasks</p></div><span class="period-label">All users</span></div>
+          <div class="empty-bars" aria-label="Empty stacked bar chart placeholder"><div class="axis-labels"><span>Tasks</span><span>0</span></div><div class="empty-bar-row"><span>User 01</span><div class="bar-track"></div></div><div class="empty-bar-row"><span>User 02</span><div class="bar-track"></div></div><div class="empty-bar-row"><span>User 03</span><div class="bar-track"></div></div><div class="empty-bar-row"><span>User 04</span><div class="bar-track"></div></div><div class="chart-key"><span><i class="key-dot key-amber"></i>Pending</span><span><i class="key-dot key-blue"></i>Ongoing</span><span><i class="key-dot key-green"></i>Completed</span></div></div>
+        </article>
+      </section>
+      <section class="dashboard-panel directory-panel"><div class="panel-heading users-heading"><div><h3>All users</h3><p>Select a user to view their individual task analytics.</p></div><label class="users-search"><i data-lucide="search"></i><input type="search" id="userDirectorySearch" placeholder="Search by name or email…" aria-label="Search users"></label></div>
+        <div class="users-table-wrap"><table class="users-table directory-table"><thead><tr><th>User</th><th>Pending</th><th>Ongoing</th><th>Completed</th><th>Total tasks</th><th></th></tr></thead><tbody id="userDirectoryBody">
+          <tr class="directory-placeholder"><td><div class="user-cell"><span class="table-avatar">UN</span><div><strong class="directory-user-name">User Name</strong><span class="user-email">user@email.com</span></div></div></td><td>—</td><td>—</td><td>—</td><td>—</td><td><a class="view-logs-btn" href="user-analytics.html?id=1">View details <i data-lucide="arrow-up-right"></i></a></td></tr>
+          <tr class="directory-placeholder"><td><div class="user-cell"><span class="table-avatar">UN</span><div><strong class="directory-user-name">User Name</strong><span class="user-email">user@email.com</span></div></div></td><td>—</td><td>—</td><td>—</td><td>—</td><td><a class="view-logs-btn" href="user-analytics.html?id=2">View details <i data-lucide="arrow-up-right"></i></a></td></tr>
+        </tbody></table></div><div class="users-footer"><span>Directory layout preview</span><span class="users-hint"><i data-lucide="mouse-pointer-click"></i> Select View details to open individual analytics</span></div>
+      </section>
+    </main>
+  </div>
+</div>
+<div class="modal-overlay" id="logoutModalOverlay" aria-hidden="true"><div class="modal"><h3 class="modal-title">Confirm Logout</h3><div class="modal-body">Are you sure you want to end your current session?</div><div class="modal-actions"><button class="btn btn-outline btn-sm" id="cancelLogoutBtn" type="button">Cancel</button><button class="btn btn-danger btn-sm" id="confirmLogoutBtn" type="button">Yes, Logout</button></div></div></div><div class="toast-container" id="toastContainer"></div>
+<script src="js/api.js"></script><script src="js/app.js"></script><script src="js/sidebar.js"></script><script src="js/user-overview.js"></script>
+</body></html>
