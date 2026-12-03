@@ -70,7 +70,8 @@
                 "admin-task-overview.html",
                 "user-overview.html",
                 "user-analytics.html",
-                "master-admin-dashboard.html"
+                "master-admin-dashboard.html",
+                "user-overview-dashboard.html"
             ];
             if (protectedPages.includes(page)) {
                 location.replace("index.html");
@@ -98,7 +99,11 @@
         }
 
         if (
-            (page === "admin-dashboard.html" || page === "admin-task-overview.html" || page === "user-overview.html" || page === "user-analytics.html") &&
+            (page === "admin-dashboard.html" || 
+                page === "admin-task-overview.html" 
+                || page === "user-overview.html" 
+                ||page === "user-analytics.html"||
+                page === "user-overview-dashboard.html")&&
             (!session || session.role !== "admin")
         ) {
             location.replace("index.html");
