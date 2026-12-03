@@ -68,7 +68,7 @@ def run_tests():
         assert admin_all_tasks(limit=20, _=verified, db=db) is not None
 
         # User account/profile/password
-        email = "workflow_user@example.test"
+        email = "workflow_user@example.com"
         user = register(RegisterIn(name="Workflow User", email=email, password="password123"), db=db)["user"]
         assert login(LoginIn(email=email, password="password123"), request=mock_req, db=db)["user"].user_id == user.user_id
         assert update_me(ProfileUpdate(name="Updated Workflow User"), user=user, db=db).name == "Updated Workflow User"
@@ -119,8 +119,8 @@ def run_tests():
         assert delete_task(life["task_id"], user=user, db=db).status_code == 204
 
         # Master Admin rejection and listings
-        rejected_candidate = register_admin(AdminRegisterIn(name="Rejected Candidate", email="reject@example.test", password="password123", reason="Test"), db=db)
-        rejected_user = db.query(User).filter(User.email == "reject@example.test").first()
+        rejected_candidate = register_admin(AdminRegisterIn(name="Rejected Candidate", email="reject@example.com", password="password123", reason="Test"), db=db)
+        rejected_user = db.query(User).filter(User.email == "reject@example.com").first()
         assert master_admin_reject(user_id=rejected_user.user_id, _=master, db=db)["message"]
         assert rejected_user.status == "rejected"
         assert master_admin_get_admins(_=master, db=db) is not None

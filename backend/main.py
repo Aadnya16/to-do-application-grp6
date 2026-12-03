@@ -4,23 +4,24 @@ import smtplib
 from email.message import EmailMessage
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
-from typing import List, Literal, Optional
+from typing import Annotated, List, Literal, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import case, desc, func, or_, text
+from sqlalchemy import and_, case, desc, func, or_, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from database import Base, SessionLocal, engine, get_db
 from models import Category, Task, User
 from schemas import (
-    AdminOverviewOut, AdminRequestOut, AdminTaskOut, AdminUserOut, AdminRegisterIn,
-    AdminVerifyIn, CategoryCreate, CategoryOut, LoginIn, MasterLoginIn,
-    MasterOverviewOut, MessageOut, PasswordChange, ProfileUpdate, RegisterIn,
-    TaskCreate, TaskOut, TaskStatsOut, TaskUpdate, TokenOut, UserOut,
-    validate_new_password,
+    AdminOverviewOut, AdminRegisterIn, AdminRequestOut, AdminTaskOut,
+    AdminUserAnalyticsOut, AdminUserOut, AdminUsersAnalyticsOut,
+    AdminUserSearchOut, AdminVerifyIn, CategoryCreate, CategoryOut, LoginIn,
+    MasterLoginIn, MasterOverviewOut, MessageOut, PasswordChange,
+    ProfileUpdate, RegisterIn, TaskActivityStatsOut, TaskCreate, TaskOut,
+    TaskStatsOut, TaskUpdate, TokenOut, UserOut, validate_new_password,
 )
 from security import (
     DUMMY_HASH, create_access_token, decode_access_token, hash_password,
@@ -428,7 +429,7 @@ def delete_category(category_id: int, user: User = Depends(get_current_user), db
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-# ---------------------------------------------------------------- TASK ROUTES
+# ---------------------------------------------------------------- TASK & STATS HELPERS
 def task_to_dict(task: Task) -> dict:
     return {
         "task_id": task.task_id,
@@ -446,22 +447,26 @@ def task_to_dict(task: Task) -> dict:
     }
 
 
-@app.get("/api/tasks", response_model=List[TaskOut])
-def get_tasks(
-    status: Optional[str] = None,
-    priority: Optional[str] = None,
+def _to_utc_date(dt: Optional[datetime]) -> Optional[date]:
+    if dt is None:
+        return None
+    if dt.tzinfo is not None:
+        return dt.astimezone(timezone.utc).date()
+    return dt.date()
+
+
+def _apply_task_filters_and_sort(
+    query,
+    status_filter: Optional[str] = None,
+    priority_filter: Optional[str] = None,
     category_id: Optional[int] = None,
     q: Optional[str] = None,
-    sort: Optional[str] = Query("newest"),
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    sort: Optional[str] = "newest",
 ):
-    query = db.query(Task).filter(Task.user_id == user.user_id)
-
-    if status:
-        query = query.filter(Task.status == status)
-    if priority:
-        query = query.filter(Task.priority == priority)
+    if status_filter:
+        query = query.filter(Task.status == status_filter)
+    if priority_filter:
+        query = query.filter(Task.priority == priority_filter)
     if category_id:
         query = query.filter(Task.category_id == category_id)
     if q and q.strip():
@@ -469,48 +474,259 @@ def get_tasks(
         query = query.filter(
             or_(
                 func.lower(Task.title).like(search_term),
-                func.lower(Task.description).like(search_term),
+                func.lower(func.coalesce(Task.description, "")).like(search_term),
             )
         )
 
     if sort == "oldest":
-        query = query.order_by(Task.created_at.asc(), Task.task_id.asc())
-    elif sort == "due_date":
-        query = query.order_by(Task.due_date.asc().nullslast(), Task.created_at.desc())
-    elif sort == "priority":
-        # high > medium > low
+        return query.order_by(Task.created_at.asc(), Task.task_id.asc())
+    if sort == "due_date":
+        return query.order_by(Task.due_date.asc().nullslast(), Task.created_at.desc(), Task.task_id.desc())
+    if sort == "priority":
         priority_order = case(
             (Task.priority == "high", 1),
             (Task.priority == "medium", 2),
             else_=3,
         )
-        query = query.order_by(priority_order, Task.created_at.desc())
-    else:
-        query = query.order_by(desc(Task.created_at), desc(Task.task_id))
+        return query.order_by(priority_order, Task.created_at.desc(), Task.task_id.desc())
+    return query.order_by(desc(Task.created_at), desc(Task.task_id))
 
+
+def _compute_task_summary(
+    db: Session,
+    user_id: Optional[int] = None,
+    regular_users_only: bool = False,
+) -> dict:
+    """Aggregate task counts and breakdowns directly in the database."""
+    today = date.today()
+    query = db.query(
+        func.count(Task.task_id),
+        func.coalesce(func.sum(case((Task.status == "pending", 1), else_=0)), 0),
+        func.coalesce(func.sum(case((Task.status == "in_progress", 1), else_=0)), 0),
+        func.coalesce(func.sum(case((Task.status == "completed", 1), else_=0)), 0),
+        func.coalesce(
+            func.sum(
+                case(
+                    (and_(Task.status != "completed", Task.due_date.is_not(None), Task.due_date < today), 1),
+                    else_=0,
+                )
+            ),
+            0,
+        ),
+        func.coalesce(func.sum(case((Task.priority == "low", 1), else_=0)), 0),
+        func.coalesce(func.sum(case((Task.priority == "medium", 1), else_=0)), 0),
+        func.coalesce(func.sum(case((Task.priority == "high", 1), else_=0)), 0),
+    )
+    if regular_users_only:
+        query = query.join(User, User.user_id == Task.user_id).filter(User.role == "user")
+    if user_id is not None:
+        query = query.filter(Task.user_id == user_id)
+
+    total, pending, in_progress, completed, overdue, low, medium, high = query.one()
+    total_i = int(total or 0)
+    completed_i = int(completed or 0)
+    return {
+        "total": total_i,
+        "pending": int(pending or 0),
+        "in_progress": int(in_progress or 0),
+        "completed": completed_i,
+        "overdue": int(overdue or 0),
+        "completion_rate": round(completed_i / total_i * 100) if total_i > 0 else 0,
+        "priority_breakdown": {
+            "low": int(low or 0),
+            "medium": int(medium or 0),
+            "high": int(high or 0),
+        },
+    }
+
+
+def _build_category_breakdown(db: Session, user_id: int) -> list[dict]:
+    rows = (
+        db.query(
+            Task.category_id,
+            Category.category_name,
+            func.count(Task.task_id),
+            func.coalesce(func.sum(case((Task.status == "completed", 1), else_=0)), 0),
+        )
+        .outerjoin(Category, Category.category_id == Task.category_id)
+        .filter(Task.user_id == user_id)
+        .group_by(Task.category_id, Category.category_name)
+        .order_by(desc(func.count(Task.task_id)), Category.category_name.asc())
+        .all()
+    )
+    return [
+        {
+            "category_id": cat_id,
+            "category_name": cat_name or "Uncategorized",
+            "total_tasks": int(total or 0),
+            "completed_tasks": int(completed or 0),
+        }
+        for cat_id, cat_name, total, completed in rows
+    ]
+
+
+def _build_user_activity_series(
+    db: Session,
+    user_id: int,
+    days: int = 7,
+    weeks: int = 6,
+) -> tuple[list[dict], list[dict]]:
+    """Build zero-filled daily and weekly activity series from database timestamps."""
+    today = datetime.now(timezone.utc).date()
+    daily_start = today - timedelta(days=days - 1)
+    this_monday = today - timedelta(days=today.weekday())
+    weekly_start = this_monday - timedelta(weeks=weeks - 1)
+    earliest = min(daily_start, weekly_start)
+    earliest_dt = datetime(earliest.year, earliest.month, earliest.day)
+
+    rows = (
+        db.query(Task.status, Task.created_at, Task.completed_at)
+        .filter(
+            Task.user_id == user_id,
+            or_(Task.created_at >= earliest_dt, Task.completed_at >= earliest_dt),
+        )
+        .all()
+    )
+
+    daily_map: dict[date, dict[str, int]] = {
+        daily_start + timedelta(days=offset): {"created_count": 0, "completed_count": 0}
+        for offset in range(days)
+    }
+    weekly_map: dict[date, dict[str, int]] = {
+        weekly_start + timedelta(weeks=offset): {
+            "tasks_created": 0,
+            "pending_tasks": 0,
+            "in_progress_tasks": 0,
+            "completed_tasks": 0,
+        }
+        for offset in range(weeks)
+    }
+
+    for task_status, created_at, completed_at in rows:
+        created_d = _to_utc_date(created_at)
+        completed_d = _to_utc_date(completed_at)
+        if created_d and created_d in daily_map:
+            daily_map[created_d]["created_count"] += 1
+        if completed_d and completed_d in daily_map:
+            daily_map[completed_d]["completed_count"] += 1
+        if created_d:
+            wk = created_d - timedelta(days=created_d.weekday())
+            if wk in weekly_map:
+                weekly_map[wk]["tasks_created"] += 1
+                if task_status == "pending":
+                    weekly_map[wk]["pending_tasks"] += 1
+                elif task_status == "in_progress":
+                    weekly_map[wk]["in_progress_tasks"] += 1
+                elif task_status == "completed":
+                    weekly_map[wk]["completed_tasks"] += 1
+
+    daily_activity = [{"date": d, **counts} for d, counts in sorted(daily_map.items())]
+    weekly_stats = [{"week_start": wk, **counts} for wk, counts in sorted(weekly_map.items())]
+    return daily_activity, weekly_stats
+
+
+def _query_admin_users_with_stats(db: Session) -> list[dict]:
+    """Fetch all regular users with SQL-aggregated task counts, including 0-task users."""
+    today = date.today()
+    rows = (
+        db.query(
+            User,
+            func.count(Task.task_id),
+            func.coalesce(func.sum(case((Task.status == "completed", 1), else_=0)), 0),
+            func.coalesce(func.sum(case((Task.status == "pending", 1), else_=0)), 0),
+            func.coalesce(func.sum(case((Task.status == "in_progress", 1), else_=0)), 0),
+            func.coalesce(
+                func.sum(
+                    case(
+                        (and_(Task.status != "completed", Task.due_date.is_not(None), Task.due_date < today), 1),
+                        else_=0,
+                    )
+                ),
+                0,
+            ),
+            func.max(func.coalesce(Task.completed_at, Task.updated_at, Task.created_at)),
+        )
+        .outerjoin(Task, Task.user_id == User.user_id)
+        .filter(User.role == "user")
+        .group_by(User.user_id)
+        .order_by(User.name.asc(), User.user_id.asc())
+        .all()
+    )
+
+    result = []
+    for u, total, completed, pending, in_progress, overdue, last_task_at in rows:
+        total_i = int(total or 0)
+        completed_i = int(completed or 0)
+        result.append({
+            "user_id": u.user_id,
+            "name": u.name,
+            "email": u.email,
+            "role": u.role,
+            "status": u.status,
+            "created_at": u.created_at,
+            "total_tasks": total_i,
+            "completed_tasks": completed_i,
+            "pending_tasks": int(pending or 0),
+            "in_progress_tasks": int(in_progress or 0),
+            "overdue_tasks": int(overdue or 0),
+            "completion_rate": round(completed_i / total_i * 100) if total_i > 0 else 0,
+            "last_activity": last_task_at or u.created_at,
+        })
+    return result
+
+
+# ---------------------------------------------------------------- TASK ROUTES
+@app.get("/api/tasks", response_model=List[TaskOut])
+def get_tasks(
+    status: Optional[str] = None,
+    priority: Optional[str] = None,
+    category_id: Optional[int] = None,
+    q: Optional[str] = None,
+    sort: Annotated[Optional[str], Query()] = "newest",
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Task).options(joinedload(Task.category)).filter(Task.user_id == user.user_id)
+    query = _apply_task_filters_and_sort(query, status, priority, category_id, q, sort)
     tasks = query.all()
     return [task_to_dict(t) for t in tasks]
 
 
 @app.get("/api/tasks/stats/summary", response_model=TaskStatsOut)
 def get_task_stats(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    tasks = db.query(Task).filter(Task.user_id == user.user_id).all()
-    total = len(tasks)
-    pending = sum(1 for t in tasks if t.status == "pending")
-    in_progress = sum(1 for t in tasks if t.status == "in_progress")
-    completed = sum(1 for t in tasks if t.status == "completed")
-
-    today = date.today()
-    overdue = sum(1 for t in tasks if t.status != "completed" and t.due_date and t.due_date < today)
-    completion_rate = round((completed / total * 100)) if total > 0 else 0
-
+    stats = _compute_task_summary(db, user_id=user.user_id)
     return {
-        "total": total,
-        "pending": pending,
-        "in_progress": in_progress,
-        "completed": completed,
-        "overdue": overdue,
-        "completion_rate": completion_rate,
+        "total": stats["total"],
+        "pending": stats["pending"],
+        "in_progress": stats["in_progress"],
+        "completed": stats["completed"],
+        "overdue": stats["overdue"],
+        "completion_rate": stats["completion_rate"],
+    }
+
+
+@app.get("/api/tasks/stats/activity", response_model=TaskActivityStatsOut)
+def get_task_activity_stats(
+    days: Annotated[int, Query(ge=1, le=90)] = 7,
+    weeks: Annotated[int, Query(ge=1, le=26)] = 6,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    stats = _compute_task_summary(db, user_id=user.user_id)
+    daily_activity, weekly_stats = _build_user_activity_series(db, user.user_id, days=days, weeks=weeks)
+    return {
+        "summary": {
+            "total": stats["total"],
+            "pending": stats["pending"],
+            "in_progress": stats["in_progress"],
+            "completed": stats["completed"],
+            "overdue": stats["overdue"],
+            "completion_rate": stats["completion_rate"],
+        },
+        "priority_breakdown": stats["priority_breakdown"],
+        "category_breakdown": _build_category_breakdown(db, user.user_id),
+        "daily_activity": daily_activity,
+        "weekly_stats": weekly_stats,
     }
 
 
@@ -590,20 +806,23 @@ def delete_task(task_id: int, user: User = Depends(get_current_user), db: Sessio
 @app.get("/api/admin/overview", response_model=AdminOverviewOut)
 def admin_overview(_: User = Depends(require_admin), db: Session = Depends(get_db)):
     total_users = db.query(User).filter(User.role == "user", User.status == "active").count()
-    all_tasks = db.query(Task).all()
-    total_tasks = len(all_tasks)
-    completed_tasks = sum(1 for t in all_tasks if t.status == "completed")
-    pending_tasks = sum(1 for t in all_tasks if t.status == "pending")
-    in_progress_tasks = sum(1 for t in all_tasks if t.status == "in_progress")
+    stats = _compute_task_summary(db, regular_users_only=True)
 
     status_breakdown = {
-        "pending": pending_tasks,
-        "in_progress": in_progress_tasks,
-        "completed": completed_tasks,
+        "pending": stats["pending"],
+        "in_progress": stats["in_progress"],
+        "completed": stats["completed"],
     }
 
-    # Recent activity
-    recent_tasks = db.query(Task, User.name).join(User, User.user_id == Task.user_id).order_by(desc(Task.created_at)).limit(10).all()
+    # Recent activity across regular user tasks
+    recent_tasks = (
+        db.query(Task, User.name)
+        .join(User, User.user_id == Task.user_id)
+        .filter(User.role == "user")
+        .order_by(desc(Task.created_at), desc(Task.task_id))
+        .limit(10)
+        .all()
+    )
     recent_activity = [
         {
             "task_id": t.task_id,
@@ -619,60 +838,187 @@ def admin_overview(_: User = Depends(require_admin), db: Session = Depends(get_d
 
     return {
         "total_users": total_users,
-        "total_tasks": total_tasks,
-        "completed_tasks": completed_tasks,
-        "pending_tasks": pending_tasks,
-        "in_progress_tasks": in_progress_tasks,
+        "total_tasks": stats["total"],
+        "completed_tasks": stats["completed"],
+        "pending_tasks": stats["pending"],
+        "in_progress_tasks": stats["in_progress"],
+        "overdue_tasks": stats["overdue"],
+        "completion_rate": stats["completion_rate"],
         "status_breakdown": status_breakdown,
+        "priority_breakdown": stats["priority_breakdown"],
         "recent_activity": recent_activity,
     }
 
 
 @app.get("/api/admin/users", response_model=List[AdminUserOut])
 def admin_users(_: User = Depends(require_admin), db: Session = Depends(get_db)):
-    users = db.query(User).filter(User.role == "user").order_by(User.name).all()
-    result = []
-    for u in users:
-        tasks = u.tasks
-        total = len(tasks)
-        completed = sum(1 for t in tasks if t.status == "completed")
-        pending = sum(1 for t in tasks if t.status == "pending")
-        in_progress = sum(1 for t in tasks if t.status == "in_progress")
-        last_date = max((t.completed_at or t.updated_at or t.created_at for t in tasks if (t.completed_at or t.updated_at or t.created_at)), default=u.created_at)
-        result.append({
-            "user_id": u.user_id,
-            "name": u.name,
-            "email": u.email,
-            "role": u.role,
-            "status": u.status,
-            "total_tasks": total,
-            "completed_tasks": completed,
-            "pending_tasks": pending,
-            "in_progress_tasks": in_progress,
-            "last_activity": last_date,
-        })
-    return result
+    rows = _query_admin_users_with_stats(db)
+    return [
+        {
+            "user_id": row["user_id"],
+            "name": row["name"],
+            "email": row["email"],
+            "role": row["role"],
+            "status": row["status"],
+            "total_tasks": row["total_tasks"],
+            "completed_tasks": row["completed_tasks"],
+            "pending_tasks": row["pending_tasks"],
+            "in_progress_tasks": row["in_progress_tasks"],
+            "last_activity": row["last_activity"],
+        }
+        for row in rows
+    ]
+
+
+@app.get("/api/admin/analytics/users", response_model=AdminUsersAnalyticsOut)
+def admin_users_analytics(_: User = Depends(require_admin), db: Session = Depends(get_db)):
+    rows = _query_admin_users_with_stats(db)
+    platform_stats = _compute_task_summary(db, regular_users_only=True)
+    platform_total = platform_stats["total"]
+    active_users = sum(1 for r in rows if r["status"] == "active")
+
+    users_with_workload = [
+        {
+            **r,
+            "workload_percentage": round(r["total_tasks"] * 100.0 / platform_total, 2) if platform_total > 0 else 0.0,
+        }
+        for r in sorted(rows, key=lambda item: (-item["total_tasks"], item["name"].lower(), item["user_id"]))
+    ]
+
+    return {
+        "total_users": len(rows),
+        "active_users": active_users,
+        "total_tasks": platform_total,
+        "pending_tasks": platform_stats["pending"],
+        "in_progress_tasks": platform_stats["in_progress"],
+        "completed_tasks": platform_stats["completed"],
+        "overdue_tasks": platform_stats["overdue"],
+        "completion_rate": platform_stats["completion_rate"],
+        "status_breakdown": {
+            "pending": platform_stats["pending"],
+            "in_progress": platform_stats["in_progress"],
+            "completed": platform_stats["completed"],
+        },
+        "priority_breakdown": platform_stats["priority_breakdown"],
+        "users": users_with_workload,
+    }
+
+
+@app.get("/api/admin/users/{user_id}/analytics", response_model=AdminUserAnalyticsOut)
+def admin_user_analytics(
+    user_id: int,
+    days: Annotated[int, Query(ge=1, le=90)] = 7,
+    weeks: Annotated[int, Query(ge=1, le=26)] = 6,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    target = db.query(User).filter(User.user_id == user_id, User.role == "user").first()
+    if not target:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Regular user not found.")
+
+    user_stats = _compute_task_summary(db, user_id=user_id)
+    platform_stats = _compute_task_summary(db, regular_users_only=True)
+    platform_total = platform_stats["total"]
+    last_task_at = (
+        db.query(func.max(func.coalesce(Task.completed_at, Task.updated_at, Task.created_at)))
+        .filter(Task.user_id == user_id)
+        .scalar()
+    )
+    daily_activity, weekly_stats = _build_user_activity_series(db, user_id, days=days, weeks=weeks)
+
+    return {
+        "user": {
+            "user_id": target.user_id,
+            "name": target.name,
+            "email": target.email,
+            "role": target.role,
+            "status": target.status,
+            "total_tasks": user_stats["total"],
+            "completed_tasks": user_stats["completed"],
+            "pending_tasks": user_stats["pending"],
+            "in_progress_tasks": user_stats["in_progress"],
+            "last_activity": last_task_at or target.created_at,
+        },
+        "summary": {
+            "total": user_stats["total"],
+            "pending": user_stats["pending"],
+            "in_progress": user_stats["in_progress"],
+            "completed": user_stats["completed"],
+            "overdue": user_stats["overdue"],
+            "completion_rate": user_stats["completion_rate"],
+        },
+        "platform_total_tasks": platform_total,
+        "workload_percentage": round(user_stats["total"] * 100.0 / platform_total, 2) if platform_total > 0 else 0.0,
+        "priority_breakdown": user_stats["priority_breakdown"],
+        "category_breakdown": _build_category_breakdown(db, user_id),
+        "daily_activity": daily_activity,
+        "weekly_stats": weekly_stats,
+    }
 
 
 @app.get("/api/admin/users/{user_id}/tasks", response_model=List[TaskOut])
-def admin_user_tasks(user_id: int, _: User = Depends(require_admin), db: Session = Depends(get_db)):
+def admin_user_tasks(
+    user_id: int,
+    status: Optional[str] = None,
+    priority: Optional[str] = None,
+    q: Optional[str] = None,
+    sort: Annotated[Optional[str], Query()] = "newest",
+    limit: Annotated[Optional[int], Query(ge=1, le=1000)] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
     target = db.get(User, user_id)
     if not target:
         raise HTTPException(status_code=404, detail="User not found.")
-    tasks = db.query(Task).filter(Task.user_id == user_id).order_by(desc(Task.created_at)).all()
+    query = db.query(Task).options(joinedload(Task.category)).filter(Task.user_id == user_id)
+    query = _apply_task_filters_and_sort(query, status, priority, None, q, sort)
+    if offset:
+        query = query.offset(offset)
+    if limit is not None:
+        query = query.limit(limit)
+    tasks = query.all()
     return [task_to_dict(t) for t in tasks]
 
 
 @app.get("/api/admin/tasks", response_model=List[AdminTaskOut])
 def admin_all_tasks(
-    limit: int = Query(500, ge=1, le=1000),
+    limit: Annotated[int, Query(ge=1, le=1000)] = 500,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    user_id: Annotated[Optional[int], Query(gt=0)] = None,
+    status: Optional[str] = None,
+    priority: Optional[str] = None,
+    q: Optional[str] = None,
     _: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    rows = (
+    query = (
         db.query(Task, User.name, User.email)
         .join(User, User.user_id == Task.user_id)
-        .order_by(desc(Task.created_at))
+        .options(joinedload(Task.category))
+        .filter(User.role == "user")
+    )
+    if user_id is not None:
+        query = query.filter(Task.user_id == user_id)
+    if status:
+        query = query.filter(Task.status == status)
+    if priority:
+        query = query.filter(Task.priority == priority)
+    if q and q.strip():
+        search_term = f"%{q.strip().lower()}%"
+        query = query.filter(
+            or_(
+                func.lower(User.name).like(search_term),
+                func.lower(User.email).like(search_term),
+                func.lower(Task.title).like(search_term),
+                func.lower(func.coalesce(Task.description, "")).like(search_term),
+            )
+        )
+
+    rows = (
+        query
+        .order_by(desc(Task.created_at), desc(Task.task_id))
+        .offset(offset)
         .limit(limit)
         .all()
     )
@@ -685,6 +1031,78 @@ def admin_all_tasks(
     return result
 
 
+@app.get("/api/admin/search", response_model=List[AdminUserSearchOut])
+def admin_search_users_and_tasks(
+    q: Annotated[str, Query(min_length=1, max_length=200)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    cleaned = q.strip()
+    if not cleaned:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Search query cannot be empty.")
+
+    search_term = f"%{cleaned.lower()}%"
+    task_match_clause = or_(
+        func.lower(Task.title).like(search_term),
+        func.lower(func.coalesce(Task.description, "")).like(search_term),
+    )
+
+    matched_users = (
+        db.query(
+            User,
+            func.count(Task.task_id),
+            func.coalesce(func.sum(case((Task.status == "pending", 1), else_=0)), 0),
+            func.coalesce(func.sum(case((Task.status == "in_progress", 1), else_=0)), 0),
+            func.coalesce(func.sum(case((Task.status == "completed", 1), else_=0)), 0),
+        )
+        .outerjoin(Task, Task.user_id == User.user_id)
+        .filter(
+            User.role == "user",
+            or_(
+                func.lower(User.name).like(search_term),
+                func.lower(User.email).like(search_term),
+                User.tasks.any(task_match_clause),
+            ),
+        )
+        .group_by(User.user_id)
+        .order_by(User.name.asc(), User.user_id.asc())
+        .limit(limit)
+        .all()
+    )
+
+    if not matched_users:
+        return []
+
+    user_ids = [u.user_id for u, *_ in matched_users]
+    matching_task_rows = (
+        db.query(Task)
+        .options(joinedload(Task.category))
+        .filter(Task.user_id.in_(user_ids), task_match_clause)
+        .order_by(desc(Task.created_at), desc(Task.task_id))
+        .all()
+    )
+    tasks_by_user: dict[int, list[dict]] = {uid: [] for uid in user_ids}
+    for task in matching_task_rows:
+        tasks_by_user[task.user_id].append(task_to_dict(task))
+
+    return [
+        {
+            "user_id": u.user_id,
+            "name": u.name,
+            "email": u.email,
+            "role": u.role,
+            "status": u.status,
+            "total_tasks": int(total or 0),
+            "pending_tasks": int(pending or 0),
+            "in_progress_tasks": int(in_progress or 0),
+            "completed_tasks": int(completed or 0),
+            "matching_tasks": tasks_by_user.get(u.user_id, []),
+        }
+        for u, total, pending, in_progress, completed in matched_users
+    ]
+
+
 # ---------------------------------------------------------------- MASTER ADMIN ROUTES
 @app.get("/api/master-admin/overview", response_model=MasterOverviewOut)
 def master_admin_overview(_: User = Depends(require_master_admin), db: Session = Depends(get_db)):
@@ -693,23 +1111,18 @@ def master_admin_overview(_: User = Depends(require_master_admin), db: Session =
     pending_requests = db.query(User).filter(User.role == "admin", User.status == "pending").count()
     active_accounts = db.query(User).filter(User.status == "active").count()
 
-    all_tasks = db.query(Task).all()
-    global_tasks = len(all_tasks)
-    global_completed = sum(1 for t in all_tasks if t.status == "completed")
-    global_pending = sum(1 for t in all_tasks if t.status == "pending")
-    global_in_progress = sum(1 for t in all_tasks if t.status == "in_progress")
-    completion_rate = round(global_completed / global_tasks * 100) if global_tasks > 0 else 0
+    stats = _compute_task_summary(db, regular_users_only=False)
 
     return {
         "total_users": total_users,
         "total_admins": total_admins,
         "pending_requests": pending_requests,
         "active_accounts": active_accounts,
-        "global_tasks": global_tasks,
-        "global_completed": global_completed,
-        "global_pending": global_pending,
-        "global_in_progress": global_in_progress,
-        "completion_rate": completion_rate,
+        "global_tasks": stats["total"],
+        "global_completed": stats["completed"],
+        "global_pending": stats["pending"],
+        "global_in_progress": stats["in_progress"],
+        "completion_rate": stats["completion_rate"],
     }
 
 
