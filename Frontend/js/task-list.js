@@ -72,6 +72,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const normalizePriority = priority => String(priority || "medium").toLowerCase();
   const normalizeStatus = status => String(status || "pending").toLowerCase();
   const isCompleted = task => normalizeStatus(task.status) === "completed";
+  const STATUS_LABELS = { pending: "Pending", in_progress: "Ongoing", completed: "Completed" };
+  const statusLabel = status => STATUS_LABELS[normalizeStatus(status)] || "Pending";
 
   function parseDateOnly(value) {
     if (!value) return null;
@@ -191,9 +193,10 @@ document.addEventListener("DOMContentLoaded", () => {
     title.className = "task-card-title";
     title.textContent = task.title || "Untitled task";
 
+    const currentStatus = normalizeStatus(task.status);
     const statusBadge = document.createElement("span");
-    statusBadge.className = `task-status-badge${completed ? " completed" : ""}`;
-    statusBadge.textContent = completed ? "Completed" : (task.status === "in_progress" ? "In Progress" : "Pending");
+    statusBadge.className = `task-status-badge status-${currentStatus}${completed ? " completed" : ""}`;
+    statusBadge.textContent = statusLabel(currentStatus);
     top.append(title, statusBadge);
 
     const description = document.createElement("p");
@@ -224,17 +227,25 @@ document.addEventListener("DOMContentLoaded", () => {
     const actions = document.createElement("div");
     actions.className = "task-actions";
 
+    // Lifecycle: Pending -> (Start Task) -> Ongoing -> (Complete) -> Completed -> (Reopen) -> Pending
+    const LIFECYCLE = {
+      pending:     { next: "in_progress", cls: "start",    icon: "play",           label: "Start Task", toast: "Task started!" },
+      in_progress: { next: "completed",   cls: "complete", icon: "check",          label: "Complete",   toast: "Task completed!" },
+      completed:   { next: "pending",     cls: "reopen",   icon: "rotate-ccw",     label: "Reopen",     toast: "Task reopened!" }
+    };
+    const step = LIFECYCLE[currentStatus] || LIFECYCLE.pending;
     const statusButton = document.createElement("button");
     statusButton.type = "button";
-    statusButton.className = `task-action-button ${completed ? "reopen" : "complete"}`;
-    statusButton.innerHTML = completed ? `<i data-lucide="rotate-ccw"></i> Reopen` : `<i data-lucide="check"></i> Complete`;
+    statusButton.className = `task-action-button ${step.cls}`;
+    statusButton.innerHTML = `<i data-lucide="${step.icon}"></i> ${step.label}`;
     statusButton.addEventListener("click", async () => {
-      const newStatus = completed ? "pending" : "completed";
+      statusButton.disabled = true;
       try {
-        await api.updateTask(task.id, { status: newStatus });
-        toast(newStatus === "completed" ? "Task completed!" : "Task reopened!");
+        await api.updateTask(task.id, { status: step.next });
+        toast(step.toast);
         await loadAndRender();
       } catch (err) {
+        statusButton.disabled = false;
         toast(err.message || "Could not update task.", "error");
       }
     });
@@ -267,7 +278,7 @@ document.addEventListener("DOMContentLoaded", () => {
       ...Array.from(selectedStatuses, status => ({
         type: "status",
         value: status,
-        label: `Status: ${status === "in_progress" ? "In Progress" : status === "completed" ? "Completed" : "Pending"}`
+        label: `Status: ${statusLabel(status)}`
       })),
       ...Array.from(selectedPriorities, priority => ({
         type: "priority",
@@ -340,7 +351,7 @@ document.addEventListener("DOMContentLoaded", () => {
       activeTasks.forEach(task => activeContainer.appendChild(createTaskCard(task, false)));
     } else {
       activeContainer.appendChild(createEmptyState(
-        selectedStatuses.has("completed") && selectedStatuses.size === 1 ? "No unfinished tasks match" : "You're all caught up!",
+        selectedStatuses.has("completed") && selectedStatuses.size === 1 ? "No active tasks match" : "You're all caught up!",
         selectedStatuses.has("completed") && selectedStatuses.size === 1 ? "Try clearing or changing your filters." : "New or reopened tasks will appear here."
       ));
     }

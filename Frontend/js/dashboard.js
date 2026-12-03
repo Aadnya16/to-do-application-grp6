@@ -90,7 +90,7 @@
     const p1 = pending / total * 360;
     const p2 = (pending + inProgress) / total * 360;
     const colors = all.length
-      ? `conic-gradient(#2563EB 0deg ${p1}deg,#6366F1 ${p1}deg ${p2}deg,#10B981 ${p2}deg 360deg)`
+      ? `conic-gradient(#2563EB 0deg ${p1}deg,#F97316 ${p1}deg ${p2}deg,#10B981 ${p2}deg 360deg)`
       : 'conic-gradient(#E5E7EB 0deg 360deg)';
 
     $('taskDonut').style.background = colors;
@@ -102,8 +102,8 @@
         <span class="legend-value">${pending} (${Math.round(pending/total*100)}%)</span>
       </div>
       <div class="legend-row">
-        <span class="legend-dot" style="background:#6366F1"></span>
-        <span class="legend-label">In progress</span>
+        <span class="legend-dot" style="background:#F97316"></span>
+        <span class="legend-label">Ongoing</span>
         <span class="legend-value">${inProgress} (${Math.round(inProgress/total*100)}%)</span>
       </div>
       <div class="legend-row">

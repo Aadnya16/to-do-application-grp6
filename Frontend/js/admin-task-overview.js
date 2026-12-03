@@ -60,7 +60,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           <td class="task-description-cell">${safe(t.description || '—')}</td>
           <td>
             <span class="task-status-pill ${safe(status)}">
-              ${safe(({ pending: 'Pending', in_progress: 'In progress', completed: 'Completed' })[status] || status)}
+              ${safe(({ pending: 'Pending', in_progress: 'Ongoing', completed: 'Completed' })[status] || status)}
             </span>
           </td>
           <td>

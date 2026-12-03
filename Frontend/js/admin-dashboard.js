@@ -70,15 +70,18 @@
 
     const complete = overview.completed_tasks;
     const pending = overview.pending_tasks;
+    const ongoing = overview.in_progress_tasks ?? overview.status_breakdown?.in_progress ?? 0;
     const total = Math.max(overview.total_tasks, 1);
 
     const pendingPercent = (pending / total) * 100;
-    const completePercent = ((pending + complete) / total) * 100;
+    const ongoingPercent = ((pending + ongoing) / total) * 100;
+    const completePercent = ((pending + ongoing + complete) / total) * 100;
 
-    $("#statusDonut").style.background = `conic-gradient(#2563eb 0 ${pendingPercent}%, #10b981 ${pendingPercent}% ${completePercent}%, #e2e8f0 ${completePercent}% 100%)`;
+    $("#statusDonut").style.background = `conic-gradient(#2563eb 0 ${pendingPercent}%, #f97316 ${pendingPercent}% ${ongoingPercent}%, #10b981 ${ongoingPercent}% ${completePercent}%, #e2e8f0 ${completePercent}% 100%)`;
     $("#statusLegend").innerHTML = `
-      <div class="legend-row"><span class="legend-dot" style="background:#2563eb"></span>Pending<strong>${pending}</strong></div>
-      <div class="legend-row"><span class="legend-dot" style="background:#10b981"></span>Completed<strong>${complete}</strong></div>
+      <div class="legend-row"><span class="legend-dot swatch-pending"></span>Pending<strong>${pending}</strong></div>
+      <div class="legend-row"><span class="legend-dot swatch-ongoing"></span>Ongoing<strong>${ongoing}</strong></div>
+      <div class="legend-row"><span class="legend-dot swatch-completed"></span>Completed<strong>${complete}</strong></div>
     `;
   }
 
@@ -91,7 +94,7 @@
     if (!tbody) return;
 
     if (!filtered.length) {
-      tbody.innerHTML = `<tr><td colspan="6"><div class="log-empty">No users match your search.</div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7"><div class="log-empty">No users match your search.</div></td></tr>`;
       $("#usersCount").textContent = `Showing 0 of ${usersList.length} users`;
       return;
     }
@@ -111,6 +114,7 @@
         </td>
         <td><span class="table-number">${u.total_tasks}</span></td>
         <td><span class="table-completed">${u.completed_tasks}</span></td>
+        <td><span class="table-ongoing">${u.in_progress_tasks ?? 0}</span></td>
         <td><span class="table-pending">${u.pending_tasks}</span></td>
         <td>${safe(fmtRelative(u.last_activity))}</td>
         <td>
@@ -159,8 +163,9 @@
     $("#logModalEmail").textContent = user.email;
     $("#logSummary").innerHTML = `
       <div class="log-summary-card"><span>Total tasks</span><strong>${user.total_tasks}</strong></div>
-      <div class="log-summary-card"><span>Completed</span><strong>${user.completed_tasks}</strong></div>
-      <div class="log-summary-card"><span>Pending</span><strong>${user.pending_tasks}</strong></div>
+      <div class="log-summary-card is-completed"><span>Completed</span><strong>${user.completed_tasks}</strong></div>
+      <div class="log-summary-card is-ongoing"><span>Ongoing</span><strong>${user.in_progress_tasks ?? 0}</strong></div>
+      <div class="log-summary-card is-pending"><span>Pending</span><strong>${user.pending_tasks}</strong></div>
     `;
 
     $("#logTaskCount").textContent = "Loading tasks…";
@@ -184,7 +189,7 @@
                   <div class="log-task-title">${safe(t.title || "Untitled task")}</div>
                   ${t.description ? `<p class="log-task-description">${safe(t.description)}</p>` : ""}
                 </div>
-                <span class="log-status ${st}">${st === "in-progress" ? "In progress" : st === "completed" ? "Completed" : "Pending"}</span>
+                <span class="log-status ${st}">${st === "in-progress" ? "Ongoing" : st === "completed" ? "Completed" : "Pending"}</span>
               </div>
               <div class="log-task-meta">
                 <span><i data-lucide="calendar-plus"></i>Created ${safe(fmtDate(t.createdAt))}</span>
@@ -193,7 +198,7 @@
               </div>
               <div class="log-timeline">
                 <span class="timeline-dot"></span>
-                <span>${st === "completed" ? `Completed on ${safe(fmtDate(t.completedAt || t.updatedAt || t.createdAt))}` : `Task ${st === "in-progress" ? "is in progress" : "is pending"}${t.updatedAt ? ` · Last updated ${safe(fmtDate(t.updatedAt))}` : ""}`}</span>
+                <span>${st === "completed" ? `Completed on ${safe(fmtDate(t.completedAt || t.updatedAt || t.createdAt))}` : `Task ${st === "in-progress" ? "is ongoing" : "is pending"}${t.updatedAt ? ` · Last updated ${safe(fmtDate(t.updatedAt))}` : ""}`}</span>
               </div>
             </article>
           `;

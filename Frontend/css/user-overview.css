@@ -1,0 +1,32 @@
+/* Users overview (admin) — page-specific styles. Shell/panels come from style.css + admin-dashboard.css */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.uo-chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:18px}
+
+/* Empty chart placeholders — intentionally no numbers */
+.chart-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:230px;padding:20px 14px;border:1.5px dashed var(--border);border-radius:6px;background:#fafcff;text-align:center}
+.ph-caption{max-width:300px;font-size:12px;line-height:1.5;color:var(--text-medium)}
+.ph-donut{position:relative;width:132px;height:132px;border-radius:50%;background:conic-gradient(#e2e8f0 0 100%);display:grid;place-items:center}
+.ph-donut:before{content:"";position:absolute;inset:18px;border-radius:50%;background:#fafcff}
+.ph-donut-center{position:relative;display:flex;flex-direction:column;align-items:center}
+.ph-donut-center strong{font:700 22px 'Montserrat',sans-serif;color:var(--text-light)}
+.ph-donut-center span{font-size:11px;color:var(--text-light)}
+.ph-bars{display:flex;flex-direction:column;gap:9px;width:min(320px,100%)}
+.ph-bars span{display:block;height:14px;border-radius:3px;background:#e9eef5}
+.ph-bars span:nth-child(2){width:82%}.ph-bars span:nth-child(3){width:64%}.ph-bars span:nth-child(4){width:46%}
+.ph-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;list-style:none;font-size:12px;color:var(--text-medium)}
+.ph-legend li{display:inline-flex;align-items:center;gap:7px}
+.ph-legend .legend-dot{display:inline-block}
+
+/* Directory */
+.directory-table{min-width:560px}
+.directory-table td:nth-child(2){color:var(--text-medium)}
+.directory-table th:last-child,.directory-table td:last-child{text-align:right}
+.account-chip{display:inline-block;padding:4px 8px;border-radius:4px;font-size:10.5px;font-weight:600;background:#f1f5f9;color:#475569;text-transform:capitalize}
+.account-chip.active{background:var(--success-light);color:#047857}
+.view-details-link{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border:1px solid var(--border);border-radius:4px;background:#fff;color:var(--primary);font-size:11.5px;font-weight:600;text-decoration:none;transition:.15s}
+.view-details-link:hover{background:var(--primary-light);border-color:#bfdbfe}
+.view-details-link:focus-visible,.users-search input:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.view-details-link svg{width:13px;height:13px}
+
+@media(max-width:1050px){.uo-chart-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.chart-placeholder{min-height:200px}}

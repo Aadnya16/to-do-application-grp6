@@ -10,7 +10,7 @@
   <title>TaskFlow — Task List</title>
   <!-- Stylesheets -->
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/task.css"><link rel="stylesheet" href="css/sidebar.css">
+  <link rel="stylesheet" href="css/task.css"><link rel="stylesheet" href="css/sidebar.css"><link rel="stylesheet" href="css/status.css">
 </head>
 <body>
   <div class="app-layout" id="appLayout">
@@ -112,7 +112,7 @@
                   <h4>Status</h4>
                   <div class="filter-options" id="statusFilterOptions">
                     <button type="button" class="filter-option" data-status-filter="pending">Pending</button>
-                    <button type="button" class="filter-option" data-status-filter="in_progress">In Progress</button>
+                    <button type="button" class="filter-option" data-status-filter="in_progress">Ongoing</button>
                     <button type="button" class="filter-option" data-status-filter="completed">Completed</button>
                   </div>
                 </div>
@@ -139,8 +139,8 @@
         <section class="task-section" aria-labelledby="inProgressHeading">
           <div class="task-section-header">
             <div>
-              <h2 class="task-section-title" id="inProgressHeading">In Progress <span class="section-count" id="inProgressCount">0</span></h2>
-              <p class="task-section-subtitle">Your unfinished tasks</p>
+              <h2 class="task-section-title" id="inProgressHeading">Active Tasks <span class="section-count" id="inProgressCount">0</span></h2>
+              <p class="task-section-subtitle">Pending and ongoing tasks</p>
             </div>
           </div>
           <div class="tasks-grid" id="inProgressTasksContainer"></div>

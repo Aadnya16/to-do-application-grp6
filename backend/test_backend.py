@@ -91,6 +91,33 @@ def run_tests():
         assert delete_task(task["task_id"], user=user, db=db).status_code == 204
         assert delete_category(category.category_id, user=user, db=db).status_code == 204
 
+        # Task status lifecycle: Pending -> Ongoing (in_progress) -> Completed -> Reopen (Pending)
+        life = create_task(TaskCreate(title="Lifecycle task", priority="medium"), user=user, db=db)
+        assert life["status"] == "pending" and life["completed_at"] is None
+        started = update_task(life["task_id"], TaskUpdate(status="in_progress"), user=user, db=db)
+        assert started["status"] == "in_progress" and started["completed_at"] is None
+        assert get_task(life["task_id"], user=user, db=db)["status"] == "in_progress"  # persisted
+        stats = get_task_stats(user=user, db=db)
+        assert (stats["pending"], stats["in_progress"], stats["completed"]) == (0, 1, 0)
+        row = next(u for u in admin_users(_=verified, db=db) if u["user_id"] == user.user_id)
+        assert (row["pending_tasks"], row["in_progress_tasks"], row["completed_tasks"]) == (0, 1, 0)
+        assert admin_overview(_=verified, db=db)["in_progress_tasks"] >= 1
+        assert master_admin_overview(_=master, db=db)["global_in_progress"] >= 1
+        done = update_task(life["task_id"], TaskUpdate(status="completed"), user=user, db=db)
+        assert done["status"] == "completed" and done["completed_at"] is not None
+        stats = get_task_stats(user=user, db=db)
+        assert (stats["pending"], stats["in_progress"], stats["completed"]) == (0, 0, 1)
+        reopened = update_task(life["task_id"], TaskUpdate(status="pending"), user=user, db=db)
+        assert reopened["status"] == "pending" and reopened["completed_at"] is None
+        try:
+            TaskUpdate(status="ongoing")
+            raise AssertionError("invalid status value should be rejected")
+        except AssertionError:
+            raise
+        except Exception:
+            pass
+        assert delete_task(life["task_id"], user=user, db=db).status_code == 204
+
         # Master Admin rejection and listings
         rejected_candidate = register_admin(AdminRegisterIn(name="Rejected Candidate", email="reject@example.test", password="password123", reason="Test"), db=db)
         rejected_user = db.query(User).filter(User.email == "reject@example.test").first()

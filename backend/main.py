@@ -594,10 +594,11 @@ def admin_overview(_: User = Depends(require_admin), db: Session = Depends(get_d
     total_tasks = len(all_tasks)
     completed_tasks = sum(1 for t in all_tasks if t.status == "completed")
     pending_tasks = sum(1 for t in all_tasks if t.status == "pending")
+    in_progress_tasks = sum(1 for t in all_tasks if t.status == "in_progress")
 
     status_breakdown = {
-        "pending": sum(1 for t in all_tasks if t.status == "pending"),
-        "in_progress": sum(1 for t in all_tasks if t.status == "in_progress"),
+        "pending": pending_tasks,
+        "in_progress": in_progress_tasks,
         "completed": completed_tasks,
     }
 
@@ -621,6 +622,7 @@ def admin_overview(_: User = Depends(require_admin), db: Session = Depends(get_d
         "total_tasks": total_tasks,
         "completed_tasks": completed_tasks,
         "pending_tasks": pending_tasks,
+        "in_progress_tasks": in_progress_tasks,
         "status_breakdown": status_breakdown,
         "recent_activity": recent_activity,
     }
@@ -635,6 +637,7 @@ def admin_users(_: User = Depends(require_admin), db: Session = Depends(get_db))
         total = len(tasks)
         completed = sum(1 for t in tasks if t.status == "completed")
         pending = sum(1 for t in tasks if t.status == "pending")
+        in_progress = sum(1 for t in tasks if t.status == "in_progress")
         last_date = max((t.completed_at or t.updated_at or t.created_at for t in tasks if (t.completed_at or t.updated_at or t.created_at)), default=u.created_at)
         result.append({
             "user_id": u.user_id,
@@ -645,6 +648,7 @@ def admin_users(_: User = Depends(require_admin), db: Session = Depends(get_db))
             "total_tasks": total,
             "completed_tasks": completed,
             "pending_tasks": pending,
+            "in_progress_tasks": in_progress,
             "last_activity": last_date,
         })
     return result
@@ -693,6 +697,7 @@ def master_admin_overview(_: User = Depends(require_master_admin), db: Session =
     global_tasks = len(all_tasks)
     global_completed = sum(1 for t in all_tasks if t.status == "completed")
     global_pending = sum(1 for t in all_tasks if t.status == "pending")
+    global_in_progress = sum(1 for t in all_tasks if t.status == "in_progress")
     completion_rate = round(global_completed / global_tasks * 100) if global_tasks > 0 else 0
 
     return {
@@ -703,6 +708,7 @@ def master_admin_overview(_: User = Depends(require_master_admin), db: Session =
         "global_tasks": global_tasks,
         "global_completed": global_completed,
         "global_pending": global_pending,
+        "global_in_progress": global_in_progress,
         "completion_rate": completion_rate,
     }
 
