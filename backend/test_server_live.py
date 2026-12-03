@@ -63,7 +63,7 @@ def run():
         master_token = master["access_token"]
         print("PASS Master Admin login")
 
-        admin_email = "live_admin@example.test"
+        admin_email = "live_admin@example.com"
         code, res = http_request("/api/auth/register-admin", "POST", {"name":"Live Admin", "email":admin_email, "password":"adminpassword123", "reason":"HTTP test"})
         assert code == 201, res
         code, pending_login = http_request("/api/auth/login", "POST", {"email":admin_email, "password":"adminpassword123"})
@@ -88,7 +88,7 @@ def run():
         assert code == 200
         print("PASS admin verification and dashboard authorization")
 
-        user_email = "live_user@example.test"
+        user_email = "live_user@example.com"
         code, user = http_request("/api/auth/register", "POST", {"name":"Live User", "email":user_email, "password":"userpassword123"})
         assert code == 201, user
         user_token = user["access_token"]

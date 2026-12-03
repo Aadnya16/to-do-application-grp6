@@ -228,6 +228,35 @@ class TaskStatsOut(BaseModel):
     completion_rate: int
 
 
+class CategoryStatOut(BaseModel):
+    category_id: Optional[int] = None
+    category_name: str
+    total_tasks: int
+    completed_tasks: int
+
+
+class DailyActivityPoint(BaseModel):
+    date: date
+    created_count: int
+    completed_count: int
+
+
+class WeeklyStatPoint(BaseModel):
+    week_start: date
+    tasks_created: int
+    pending_tasks: int
+    in_progress_tasks: int
+    completed_tasks: int
+
+
+class TaskActivityStatsOut(BaseModel):
+    summary: TaskStatsOut
+    priority_breakdown: dict[str, int]
+    category_breakdown: List[CategoryStatOut]
+    daily_activity: List[DailyActivityPoint]
+    weekly_stats: List[WeeklyStatPoint]
+
+
 # ---------------------------------------------------------------- CATEGORY SCHEMAS
 class CategoryCreate(StrictModel):
     category_name: str = Field(min_length=1, max_length=100)
@@ -275,8 +304,56 @@ class AdminOverviewOut(BaseModel):
     completed_tasks: int
     pending_tasks: int
     in_progress_tasks: int = 0
+    overdue_tasks: int = 0
+    completion_rate: int = 0
     status_breakdown: dict
+    priority_breakdown: dict[str, int] = Field(default_factory=dict)
     recent_activity: List[dict]
+
+
+class AdminUserWorkloadOut(AdminUserOut):
+    created_at: Optional[datetime] = None
+    overdue_tasks: int = 0
+    completion_rate: int = 0
+    workload_percentage: float = 0.0
+
+
+class AdminUsersAnalyticsOut(BaseModel):
+    total_users: int
+    active_users: int
+    total_tasks: int
+    pending_tasks: int
+    in_progress_tasks: int
+    completed_tasks: int
+    overdue_tasks: int
+    completion_rate: int
+    status_breakdown: dict[str, int]
+    priority_breakdown: dict[str, int]
+    users: List[AdminUserWorkloadOut]
+
+
+class AdminUserAnalyticsOut(BaseModel):
+    user: AdminUserOut
+    summary: TaskStatsOut
+    platform_total_tasks: int
+    workload_percentage: float
+    priority_breakdown: dict[str, int]
+    category_breakdown: List[CategoryStatOut]
+    daily_activity: List[DailyActivityPoint]
+    weekly_stats: List[WeeklyStatPoint]
+
+
+class AdminUserSearchOut(BaseModel):
+    user_id: int
+    name: str
+    email: str
+    role: str
+    status: str
+    total_tasks: int
+    pending_tasks: int
+    in_progress_tasks: int
+    completed_tasks: int
+    matching_tasks: List[TaskOut]
 
 
 # ---------------------------------------------------------------- MASTER ADMIN SCHEMAS
