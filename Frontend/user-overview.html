@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow — Users</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/admin-dashboard.css"><link rel="stylesheet" href="css/sidebar.css">
+  <link rel="stylesheet" href="css/status.css"><link rel="stylesheet" href="css/user-overview.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<div class="app-layout admin-layout" id="appLayout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon"><i data-lucide="square-check-big"></i></div><div class="logo-text">TaskFlow</div><button class="sidebar-collapse-btn" id="sidebarCollapseBtn" type="button" aria-label="Collapse sidebar"><i data-lucide="panel-left-close"></i></button></div>
+    <nav class="sidebar-nav" aria-label="Main navigation">
+      <div class="nav-label">Main Menu</div>
+      <a href="admin-dashboard.html" class="nav-item"><span class="nav-icon"><i data-lucide="layout-dashboard"></i></span><span class="nav-text">Admin Dashboard</span></a>
+      <a href="admin-task-overview.html" class="nav-item"><span class="nav-icon"><i data-lucide="list-checks"></i></span><span class="nav-text">Task Overview</span></a>
+      <a href="user-overview.html" class="nav-item active" aria-current="page"><span class="nav-icon"><i data-lucide="users"></i></span><span class="nav-text">Users</span></a>
+    </nav>
+    <div class="sidebar-footer"><div class="profile-menu-wrap">
+      <button class="profile-trigger" id="profileTrigger" type="button" aria-expanded="false"><span class="user-avatar" id="sidebarAvatar">AD</span><span class="profile-label"><span class="user-name" id="sidebarName">Admin</span><span class="user-role" id="sidebarRole">Administrator</span></span><i data-lucide="chevron-down" class="profile-chevron"></i></button>
+      <div class="profile-menu" id="profileMenu" hidden><a class="profile-menu-item" href="profile.html"><i data-lucide="user-round"></i>Profile</a><button class="profile-menu-item logout-item" type="button" id="logoutTrigger"><i data-lucide="log-out"></i>Logout</button></div>
+    </div></div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <div class="main-content">
+    <header class="topbar"><div class="topbar-left"><button class="hamburger" id="hamburgerBtn" type="button" aria-label="Open navigation"><i data-lucide="menu"></i></button><h1 class="page-title">Users</h1></div><div class="date-time-widget"><div id="currentDateDisplay">Loading date…</div><strong id="currentTimeDisplay">--:--</strong></div></header>
+    <main class="page-content admin-content">
+
+      <section class="uo-chart-grid" aria-label="Platform-wide user charts">
+        <article class="dashboard-panel" id="contributionPanel">
+          <div class="panel-heading"><div><h3>User Task Contribution</h3><p>Each user's share of total platform tasks</p></div><span class="period-label">All users</span></div>
+          <div class="chart-placeholder" role="img" aria-label="Donut chart placeholder. No data connected yet.">
+            <div class="ph-donut" aria-hidden="true"><div class="ph-donut-center"><strong>—</strong><span>Tasks</span></div></div>
+            <p class="ph-caption">Chart not connected yet. Each user's slice will appear here once analytics are available.</p>
+          </div>
+        </article>
+
+        <article class="dashboard-panel" id="statusPanel">
+          <div class="panel-heading"><div><h3>Task Status Distribution</h3><p>Pending, Ongoing and Completed tasks per user</p></div><span class="period-label">All users</span></div>
+          <div class="chart-placeholder" role="img" aria-label="Stacked horizontal bar chart placeholder. No data connected yet.">
+            <div class="ph-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+            <ul class="ph-legend" aria-label="Status colour key">
+              <li><i class="legend-dot swatch-pending"></i>Pending</li>
+              <li><i class="legend-dot swatch-ongoing"></i>Ongoing</li>
+              <li><i class="legend-dot swatch-completed"></i>Completed</li>
+            </ul>
+            <p class="ph-caption">Chart not connected yet. Each user's stacked bar will appear here once analytics are available.</p>
+          </div>
+        </article>
+      </section>
+
+      <section class="dashboard-panel users-panel" aria-labelledby="directoryTitle">
+        <div class="panel-heading users-heading"><div><h3 id="directoryTitle">User directory</h3><p>Search for a user, then open their analytics.</p></div>
+          <div class="users-search"><i data-lucide="search"></i><input type="search" id="directorySearch" placeholder="Search by name or email…" aria-label="Search users" autocomplete="off"></div>
+        </div>
+        <div class="users-table-wrap"><table class="users-table directory-table"><thead><tr><th>User</th><th>Email</th><th>Account</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="directoryBody"><tr><td colspan="4"><div class="log-empty">Loading users…</div></td></tr></tbody></table></div>
+        <div class="users-footer"><span id="directoryCount" aria-live="polite">&nbsp;</span></div>
+      </section>
+    </main>
+  </div>
+</div>
+<div class="modal-overlay" id="logoutModalOverlay" aria-hidden="true"><div class="modal"><h3 class="modal-title">Confirm Logout</h3><div class="modal-body">Are you sure you want to end your current session?</div><div class="modal-actions"><button type="button" class="btn btn-outline btn-sm" id="cancelLogoutBtn">Cancel</button><button type="button" class="btn btn-danger btn-sm" id="confirmLogoutBtn">Yes, Logout</button></div></div></div>
+<div class="toast-container" id="toastContainer"></div>
+<script src="js/api.js"></script><script src="js/app.js"></script><script src="js/sidebar.js"></script><script src="js/admin-shell.js"></script><script src="js/user-overview.js"></script>
+</body></html>

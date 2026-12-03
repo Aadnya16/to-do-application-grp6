@@ -68,6 +68,8 @@
                 "task-list.html",
                 "admin-dashboard.html",
                 "admin-task-overview.html",
+                "user-overview.html",
+                "user-analytics.html",
                 "master-admin-dashboard.html"
             ];
             if (protectedPages.includes(page)) {
@@ -96,7 +98,7 @@
         }
 
         if (
-            (page === "admin-dashboard.html" || page === "admin-task-overview.html") &&
+            (page === "admin-dashboard.html" || page === "admin-task-overview.html" || page === "user-overview.html" || page === "user-analytics.html") &&
             (!session || session.role !== "admin")
         ) {
             location.replace("index.html");

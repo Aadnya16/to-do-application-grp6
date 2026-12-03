@@ -6,6 +6,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/admin-dashboard.css"><link rel="stylesheet" href="css/sidebar.css">
+  <link rel="stylesheet" href="css/status.css">
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -16,6 +17,7 @@
       <div class="nav-label">Main Menu</div>
       <a href="admin-dashboard.html" class="nav-item active"><span class="nav-icon"><i data-lucide="layout-dashboard"></i></span><span class="nav-text">Admin Dashboard</span></a>
       <a href="admin-task-overview.html" class="nav-item"><span class="nav-icon"><i data-lucide="list-checks"></i></span><span class="nav-text">Task Overview</span></a>
+      <a href="user-overview.html" class="nav-item"><span class="nav-icon"><i data-lucide="users"></i></span><span class="nav-text">Users</span></a>
     </nav>
     <div class="sidebar-footer"><div class="profile-menu-wrap">
       <button class="profile-trigger" id="profileTrigger" type="button" aria-expanded="false"><span class="user-avatar" id="sidebarAvatar">AD</span><span class="profile-label"><span class="user-name" id="sidebarName">Admin</span><span class="user-role" id="sidebarRole">Administrator</span></span><i data-lucide="chevron-down" class="profile-chevron"></i></button>
@@ -31,14 +33,14 @@
         <article class="admin-metric-card"><div class="admin-metric-icon blue"><i data-lucide="users"></i></div><div><span class="metric-label">Total users</span><strong id="metricUsers">—</strong><small>Registered accounts</small></div></article>
         <article class="admin-metric-card"><div class="admin-metric-icon violet"><i data-lucide="clipboard-list"></i></div><div><span class="metric-label">Total tasks</span><strong id="metricTasks">—</strong><small>Across all users</small></div></article>
         <article class="admin-metric-card"><div class="admin-metric-icon green"><i data-lucide="check-circle-2"></i></div><div><span class="metric-label">Completed</span><strong id="metricCompleted">—</strong><small>Tasks marked complete</small></div></article>
-        <article class="admin-metric-card"><div class="admin-metric-icon amber"><i data-lucide="clock-3"></i></div><div><span class="metric-label">Pending</span><strong id="metricPending">—</strong><small>Still in progress</small></div></article>
+        <article class="admin-metric-card"><div class="admin-metric-icon blue"><i data-lucide="clock-3"></i></div><div><span class="metric-label">Pending</span><strong id="metricPending">—</strong><small>Not started yet</small></div></article>
       </section>
       <section class="admin-main-grid">
         <article class="dashboard-panel status-panel"><div class="panel-heading"><div><h3>Task status overview</h3><p>Current distribution of tasks</p></div><span class="period-label">All users</span></div><div class="status-chart-area"><div class="status-donut" id="statusDonut"><div class="status-donut-center"><strong id="donutTotal">0</strong><span>Tasks</span></div></div><div class="status-legend" id="statusLegend"></div></div></article>
         <article class="dashboard-panel activity-panel"><div class="panel-heading"><div><h3>Recent activity</h3><p>Latest task updates across accounts</p></div><span class="period-label">Recent</span></div><div class="recent-activity-list" id="recentActivity"></div></article>
       </section>
       <section class="dashboard-panel users-panel"><div class="panel-heading users-heading"><div><h3>Users overview</h3><p>Choose a user to view their task activity log.</p></div><div class="users-search"><i data-lucide="search"></i><input type="search" id="userSearch" placeholder="Search users…" aria-label="Search users"></div></div>
-        <div class="users-table-wrap"><table class="users-table"><thead><tr><th>User</th><th>Total tasks</th><th>Completed</th><th>Pending</th><th>Last activity</th><th></th></tr></thead><tbody id="usersTableBody"></tbody></table></div><div class="users-footer"><span id="usersCount">Showing users</span><span class="users-hint"><i data-lucide="mouse-pointer-click"></i> Select a name to open task logs</span></div>
+        <div class="users-table-wrap"><table class="users-table"><thead><tr><th>User</th><th>Total tasks</th><th>Completed</th><th>Ongoing</th><th>Pending</th><th>Last activity</th><th></th></tr></thead><tbody id="usersTableBody"></tbody></table></div><div class="users-footer"><span id="usersCount">Showing users</span><span class="users-hint"><i data-lucide="mouse-pointer-click"></i> Select a name to open task logs</span></div>
       </section>
       <div class="admin-note"><i data-lucide="info"></i><span>Task activity shown here is based on available task records. Detailed audit history will be available when event logging is connected.</span></div>
     </main>

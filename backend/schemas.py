@@ -265,6 +265,7 @@ class AdminUserOut(BaseModel):
     total_tasks: int
     completed_tasks: int
     pending_tasks: int
+    in_progress_tasks: int = 0
     last_activity: Optional[datetime] = None
 
 
@@ -273,6 +274,7 @@ class AdminOverviewOut(BaseModel):
     total_tasks: int
     completed_tasks: int
     pending_tasks: int
+    in_progress_tasks: int = 0
     status_breakdown: dict
     recent_activity: List[dict]
 
@@ -297,4 +299,5 @@ class MasterOverviewOut(BaseModel):
     global_tasks: int
     global_completed: int
     global_pending: int
+    global_in_progress: int = 0
     completion_rate: int

@@ -1,0 +1,69 @@
+/* ============================================================
+   TaskFlow — task status colours (single source of truth)
+   Pending = blue · Ongoing (in_progress) = orange · Completed = green
+   Load AFTER page stylesheets so these rules win.
+   ============================================================ */
+:root {
+  --status-pending:        #2563EB;
+  --status-pending-bg:     #EFF6FF;
+  --status-pending-text:   #1D4ED8;
+  --status-pending-border: #BFDBFE;
+
+  --status-ongoing:        #F97316;
+  --status-ongoing-bg:     #FFF7ED;
+  --status-ongoing-text:   #C2410C;
+  --status-ongoing-border: #FED7AA;
+
+  --status-completed:        #10B981;
+  --status-completed-bg:     #ECFDF5;
+  --status-completed-text:   #047857;
+  --status-completed-border: #A7F3D0;
+}
+
+/* ---- Status badges (task list cards, generic) ---- */
+.task-status-badge.status-pending   { background: var(--status-pending-bg);   color: var(--status-pending-text); }
+.task-status-badge.status-in_progress { background: var(--status-ongoing-bg); color: var(--status-ongoing-text); }
+.task-status-badge.status-completed { background: var(--status-completed-bg); color: var(--status-completed-text); }
+
+/* ---- Task action buttons ---- */
+.task-action-button.start    { background: var(--status-ongoing-bg);   border-color: var(--status-ongoing-border);   color: var(--status-ongoing-text); }
+.task-action-button.start:hover    { background: #FFEDD5; }
+.task-action-button.complete { background: var(--status-completed-bg); border-color: var(--status-completed-border); color: var(--status-completed-text); }
+.task-action-button.complete:hover { background: #D1FAE5; }
+.task-action-button.reopen   { background: var(--status-pending-bg);   border-color: var(--status-pending-border);   color: var(--status-pending-text); }
+.task-action-button.reopen:hover   { background: #DBEAFE; }
+.table-action.reopen { background: var(--status-pending-bg); color: var(--status-pending-text); }
+
+/* ---- Admin task overview pills ---- */
+.task-status-pill.pending     { background: var(--status-pending-bg);   color: var(--status-pending-text); }
+.task-status-pill.in_progress { background: var(--status-ongoing-bg);   color: var(--status-ongoing-text); }
+.task-status-pill.completed   { background: var(--status-completed-bg); color: var(--status-completed-text); }
+
+/* ---- Admin dashboard: task log status + table counts ---- */
+.log-status.pending      { background: var(--status-pending-bg);   color: var(--status-pending-text); }
+.log-status.in-progress  { background: var(--status-ongoing-bg);   color: var(--status-ongoing-text); }
+.log-status.completed    { background: var(--status-completed-bg); color: var(--status-completed-text); }
+.table-pending    { color: var(--status-pending-text);   font-weight: 600; }
+.table-ongoing    { color: var(--status-ongoing-text);   font-weight: 600; }
+.table-completed  { color: var(--status-completed-text); font-weight: 600; }
+.log-summary { grid-template-columns: repeat(4, 1fr); }
+.log-summary-card.is-pending strong   { color: var(--status-pending-text); }
+.log-summary-card.is-ongoing strong   { color: var(--status-ongoing-text); }
+.log-summary-card.is-completed strong { color: var(--status-completed-text); }
+@media (max-width: 520px) { .log-summary { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---- User dashboard metric icon for Ongoing ---- */
+.metric-orange { background: var(--status-ongoing-bg); color: var(--status-ongoing); }
+
+/* ---- Reusable legend swatches / status chips (used by new admin pages) ---- */
+.swatch-pending   { background: var(--status-pending); }
+.swatch-ongoing   { background: var(--status-ongoing); }
+.swatch-completed { background: var(--status-completed); }
+.status-chip { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+.status-chip.pending   { background: var(--status-pending-bg);   color: var(--status-pending-text); }
+.status-chip.ongoing   { background: var(--status-ongoing-bg);   color: var(--status-ongoing-text); }
+.status-chip.completed { background: var(--status-completed-bg); color: var(--status-completed-text); }
+
+/* ---- KPI icon variants (admin metric cards) ---- */
+.admin-metric-icon.orange { background: var(--status-ongoing-bg); color: var(--status-ongoing); }
+.admin-metric-icon.status-green { background: var(--status-completed-bg); color: var(--status-completed); }
