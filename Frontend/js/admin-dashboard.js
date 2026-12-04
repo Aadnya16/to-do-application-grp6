@@ -42,23 +42,33 @@
   let cachedUsers = [];
   let cachedOverview = null;
 
-  async function loadData() {
-    try {
-      const [overview, users] = await Promise.all([
-        api.adminGetOverview(),
-        api.adminGetUsers()
-      ]);
-      cachedOverview = overview;
-      cachedUsers = users;
-      renderMetrics(overview);
-      renderUsers(users);
-      renderRecent(overview.recent_activity || []);
-      window.lucide?.createIcons();
-    } catch (err) {
-      console.error("Admin dashboard load error:", err);
-      window.TaskFlowApp?.showToast?.(err.message || "Failed to load admin data", "error");
-    }
+  
+async function loadData() {
+  try {
+    const [overview, users, tasks] = await Promise.all([
+      api.adminGetOverview(),
+      api.adminGetUsers(),
+      api.adminGetAllTasks(1000)
+    ]);
+
+    cachedOverview = overview;
+    cachedUsers = users;
+    window.adminAllTasks = tasks;
+
+    renderMetrics(overview);
+    renderUsers(users);
+    renderRecent(overview.recent_activity || []);
+
+    window.lucide?.createIcons();
+  } catch (err) {
+    console.error("Admin dashboard load error:", err);
+    window.TaskFlowApp?.showToast?.(
+      err.message || "Failed to load admin data",
+      "error"
+    );
   }
+}
+
 
   function renderMetrics(overview) {
     if (!overview) return;
@@ -174,7 +184,9 @@
     $("#taskLogModal").setAttribute("aria-hidden", "false");
 
     try {
-      const tasks = await api.adminGetUserTasks(userId);
+      const tasks = (window.adminAllTasks || []).filter(
+  t => String(t.userId) === String(userId)
+);
       $("#logTaskCount").textContent = `${tasks.length} task${tasks.length === 1 ? "" : "s"}`;
 
       if (!tasks.length) {
