@@ -17,7 +17,7 @@
       <div class="nav-label">Main Menu</div>
       <a href="admin-dashboard.html" class="nav-item"><span class="nav-icon"><i data-lucide="layout-dashboard"></i></span><span class="nav-text">Admin Dashboard</span></a>
       <a href="admin-task-overview.html" class="nav-item"><span class="nav-icon"><i data-lucide="list-checks"></i></span><span class="nav-text">Task Overview</span></a>
-      <a href="user-overview.html" class="nav-item active" aria-current="page"><span class="nav-icon"><i data-lucide="users"></i></span><span class="nav-text">Users</span></a>
+      <a href="user-overview-dashboard.html" class="nav-item active" aria-current="page"><span class="nav-icon"><i data-lucide="users"></i></span><span class="nav-text">Users</span></a>
     </nav>
     <div class="sidebar-footer"><div class="profile-menu-wrap">
       <button class="profile-trigger" id="profileTrigger" type="button" aria-expanded="false"><span class="user-avatar" id="sidebarAvatar">AD</span><span class="profile-label"><span class="user-name" id="sidebarName">Admin</span><span class="user-role" id="sidebarRole">Administrator</span></span><i data-lucide="chevron-down" class="profile-chevron"></i></button>
@@ -29,7 +29,7 @@
     <header class="topbar"><div class="topbar-left"><button class="hamburger" id="hamburgerBtn" type="button" aria-label="Open navigation"><i data-lucide="menu"></i></button><h1 class="page-title">User Analytics</h1></div><div class="date-time-widget"><div id="currentDateDisplay">Loading date…</div><strong id="currentTimeDisplay">--:--</strong></div></header>
     <main class="page-content admin-content">
 
-      <a class="back-link" href="user-overview.html"><i data-lucide="arrow-left"></i>Back to User Overview</a>
+      <a class="back-link" href="user-overview-dashboard.html"><i data-lucide="arrow-left"></i>Back to User Overview</a>
 
       <section class="dashboard-panel profile-card" aria-label="User profile">
         <span class="profile-avatar" id="profileAvatar" aria-hidden="true">?</span>
@@ -44,12 +44,54 @@
         </dl>
       </section>
 
-      <section class="admin-metrics" aria-label="Task summary (not connected yet)">
-        <article class="admin-metric-card"><div class="admin-metric-icon violet"><i data-lucide="clipboard-list"></i></div><div><span class="metric-label">Total Tasks</span><strong>—</strong><small>Not connected yet</small></div></article>
-        <article class="admin-metric-card"><div class="admin-metric-icon blue"><i data-lucide="clock-3"></i></div><div><span class="metric-label">Pending Tasks</span><strong>—</strong><small>Not connected yet</small></div></article>
-        <article class="admin-metric-card"><div class="admin-metric-icon orange"><i data-lucide="loader"></i></div><div><span class="metric-label">Ongoing Tasks</span><strong>—</strong><small>Not connected yet</small></div></article>
-        <article class="admin-metric-card"><div class="admin-metric-icon status-green"><i data-lucide="check-circle-2"></i></div><div><span class="metric-label">Completed Tasks</span><strong>—</strong><small>Not connected yet</small></div></article>
-      </section>
+      
+<section class="admin-metrics" aria-label="Live task summary">
+
+  <article class="admin-metric-card">
+    <div class="admin-metric-icon violet">
+      <i data-lucide="clipboard-list"></i>
+    </div>
+    <div>
+      <span class="metric-label">Total Tasks</span>
+      <strong id="uaTotalTasks">—</strong>
+      <small id="uaTotalLabel">Loading...</small>
+    </div>
+  </article>
+
+  <article class="admin-metric-card">
+    <div class="admin-metric-icon blue">
+      <i data-lucide="clock-3"></i>
+    </div>
+    <div>
+      <span class="metric-label">Pending Tasks</span>
+      <strong id="uaPendingTasks">—</strong>
+      <small id="uaPendingLabel">Loading...</small>
+    </div>
+  </article>
+
+  <article class="admin-metric-card">
+    <div class="admin-metric-icon orange">
+      <i data-lucide="loader"></i>
+    </div>
+    <div>
+      <span class="metric-label">Ongoing Tasks</span>
+      <strong id="uaOngoingTasks">—</strong>
+      <small id="uaOngoingLabel">Loading...</small>
+    </div>
+  </article>
+
+  <article class="admin-metric-card">
+    <div class="admin-metric-icon status-green">
+      <i data-lucide="check-circle-2"></i>
+    </div>
+    <div>
+      <span class="metric-label">Completed Tasks</span>
+      <strong id="uaCompletedTasks">—</strong>
+      <small id="uaCompletedLabel">Loading...</small>
+    </div>
+  </article>
+
+</section>
 
       <section class="ua-chart-grid" aria-label="Charts">
         <article class="dashboard-panel">
@@ -71,7 +113,17 @@
       <section class="dashboard-panel" aria-labelledby="taskListTitle">
         <div class="panel-heading"><div><h3 id="taskListTitle">Task list</h3><p>All tasks belonging to this user</p></div></div>
         <div class="users-table-wrap"><table class="users-table"><thead><tr><th>Task</th><th>Status</th><th>Priority</th><th>Due date</th></tr></thead>
-          <tbody><tr><td colspan="4"><div class="log-empty">Task list not connected yet. This user's tasks will appear here.</div></td></tr></tbody></table></div>
+         <tbody id="uaTaskListBody">
+  <tr>
+    <td colspan="4">
+      <div class="log-empty">
+        Task list not connected yet. This user's tasks will appear here.
+      </div>
+    </td>
+  </tr>
+</tbody>
+</table>
+</div>
       </section>
     </main>
   </div>

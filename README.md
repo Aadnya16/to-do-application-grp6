@@ -37,7 +37,7 @@ uvicorn main:app --reload
 Tasks move **Pending → Ongoing → Completed**. Pending tasks show *Start Task*, Ongoing tasks show *Complete*, Completed tasks keep *Reopen* (back to Pending); Delete is separate. Ongoing is stored as `in_progress` through the existing `PUT /api/tasks/{id}` endpoint. Colours (Pending blue, Ongoing orange, Completed green) live in `Frontend/css/status.css`. Admin endpoints now return `in_progress_tasks` (per user and platform-wide) and the Master Admin overview returns `global_in_progress`.
 
 ## Admin Users pages
-`user-overview.html` (charts are empty placeholders, plus a searchable user directory) and `user-analytics.html?id=<user_id>` (profile, KPI/chart/task-list placeholders). Analytics are not connected yet.
+`user-overview-dashboard.html` (charts are empty placeholders, plus a searchable user directory) and `user-analytics.html?id=<user_id>` (profile, KPI/chart/task-list placeholders). Analytics are not connected yet.
 
 ## Database
 SQLite is the default and persists in `backend/todo_app.db`. PostgreSQL is optional; set `DATABASE_URL` in `.env`. The application will not silently fall back to a different database if a configured database is unavailable.

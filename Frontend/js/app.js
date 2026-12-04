@@ -68,7 +68,7 @@
                 "task-list.html",
                 "admin-dashboard.html",
                 "admin-task-overview.html",
-                "user-overview.html",
+                "user-overview-dashboard.html",
                 "user-analytics.html",
                 "master-admin-dashboard.html",
                 "user-overview-dashboard.html"
@@ -101,7 +101,7 @@
         if (
             (page === "admin-dashboard.html" || 
                 page === "admin-task-overview.html" 
-                || page === "user-overview.html" 
+                || page === "user-overview-dashboard.html" 
                 ||page === "user-analytics.html"||
                 page === "user-overview-dashboard.html")&&
             (!session || session.role !== "admin")
@@ -150,11 +150,11 @@
             overlay?.classList.remove("active");
         });
 
-        document.querySelectorAll(".btn-logout-trigger").forEach(button => {
-            button.addEventListener("click", () => {
-                openModal($("#logoutModalOverlay"));
-            });
-        });
+        document.querySelectorAll(".btn-logout-trigger, #logoutTrigger").forEach(button => {
+    button.addEventListener("click", () => {
+        openModal($("#logoutModalOverlay"));
+    });
+});
 
         $("#cancelLogoutBtn")?.addEventListener("click", () => {
             closeModal($("#logoutModalOverlay"));
